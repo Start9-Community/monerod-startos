@@ -420,7 +420,7 @@ function fileToForm(
       conf['prune-blockchain'] === undefined
         ? null
         : conf['prune-blockchain'] !== 0,
-    'block-notify': conf['block-notify'] ?? null,
+    'block-notify': conf['block-notify'] || null,
 
     // Networking
     'in-peers': conf['in-peers'] ?? null,
