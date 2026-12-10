@@ -1,3 +1,4 @@
+import { utils } from '@start9labs/start-sdk'
 import { createHash, randomBytes } from 'node:crypto'
 import { rename, rm, writeFile } from 'fs/promises'
 import { Agent, IncomingHttpHeaders, request } from 'node:http'
@@ -194,20 +195,22 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const anyTorUse =
     store.outboundProxy === 'tor' || store.torOutbound || store.torInbound
 
-  // Tor SOCKS over the LXC bridge. With the 9050 fallback the resolved address
-  // stays constant (10.0.3.1:9050) across tor install/update/uninstall, so
-  // this .const() never restarts monerod on tor churn. A dead bridge address
-  // is just connection-refused, so the proxy flags are always safe to pass;
-  // when tor lands the address is already live and monerod dials it with no
-  // restart.
-  const torSocks = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
+  // `<osIp>:<port>`: monerod's proxy flags take an IP, and the bridge hostname
+  // flips with tor's presence while the fallback port never does, so tor churn
+  // never restarts monerod. A dead address is just connection-refused.
+  const torSocksPort = await utils.Watchable.combine(
+    effects,
+    [
+      sdk.host.getBridgeAddress(effects, {
+        packageId: 'tor',
+        hostId: socksHostId,
+        internalPort: socksPort,
+        fallbackPort: socksPort,
+      }),
+    ],
+    ([address]) => new URL(`socks5://${address}`).port,
+  ).const()
+  const torSocks = `${await sdk.getOsIp(effects)}:${torSocksPort}`
 
   // Peer interface reachability — restarts monerod if either value changes.
   //   onionAddress: own onion host:port (from the Tor plugin), needed for
@@ -276,7 +279,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     effects,
     { imageId: 'monerod' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'monerod',
+      volume: sdk.volumes.monerod,
       subpath: null,
       mountpoint: '/home/monero/.bitmonero',
       readonly: false,
@@ -288,7 +291,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     effects,
     { imageId: 'wallet-rpc' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'wallet',
+      volume: sdk.volumes.wallet,
       subpath: null,
       mountpoint: '/home/monero/wallet',
       readonly: false,

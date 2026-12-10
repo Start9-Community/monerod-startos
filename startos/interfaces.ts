@@ -27,12 +27,14 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // No exported interface: off the LAN, though every service on the bridge reaches it.
   await peerMulti.bindPort(p2pOnionPort, {
     protocol: null,
+    transport: 'tcp',
     preferredExternalPort: p2pOnionPort,
     addSsl: null,
     secure: { ssl: false },
   })
   const peerOrigin = await peerMulti.bindPort(p2pPort, {
     protocol: null,
+    transport: 'tcp',
     addSsl: null,
     preferredExternalPort: p2pPort,
     secure: { ssl: false },
@@ -77,6 +79,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     rpcUnrestrictedPort,
     {
       protocol: null,
+      transport: 'tcp',
       preferredExternalPort: rpcUnrestrictedPort,
       addSsl: null,
       secure: { ssl: false },
@@ -111,6 +114,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     const zmqPubOrigin = await zmqPubMulti.bindPort(zmqPubsubPort, {
       preferredExternalPort: zmqPubsubPort,
       protocol: null,
+      transport: 'tcp',
       addSsl: null,
       secure: { ssl: false },
     })
