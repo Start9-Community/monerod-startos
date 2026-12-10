@@ -195,9 +195,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const anyTorUse =
     store.outboundProxy === 'tor' || store.torOutbound || store.torInbound
 
-  // `<osIp>:<port>`: monerod's proxy flags take an IP, and the bridge hostname
-  // flips with tor's presence while the fallback port never does, so tor churn
-  // never restarts monerod. A dead address is just connection-refused.
+  // A hostname change at the same SOCKS port must not restart monerod.
   const torSocksPort = await utils.Watchable.combine(
     effects,
     [
@@ -210,6 +208,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     ],
     ([address]) => new URL(`socks5://${address}`).port,
   ).const()
+  // Monerod's proxy flags require a literal IP.
   const torSocks = `${await sdk.getOsIp(effects)}:${torSocksPort}`
 
   // Peer interface reachability — restarts monerod if either value changes.

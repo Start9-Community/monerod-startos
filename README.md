@@ -119,7 +119,7 @@ One, optional, and **active only while it is wanted**.
 
 Enabling any Tor intent adds the dependency; turning them all off removes it.
 
-**The Tor SOCKS address is resolved with a fallback**, so it stays constant whether Tor is installed, updated, or removed. That is deliberate: it means installing or restarting Tor never restarts the node, and a dead address is simply a refused connection until Tor is up.
+**The Tor SOCKS flags use the bridge IP and the assigned port, with 9050 as the fallback.** The SOCKS lookup restarts the node only when that port changes. Changes to the Peer interface's own onion address can still restart it.
 
 **Inbound over Tor additionally needs an onion address on the Peer interface**, added by the user through the interface's address settings. Until it exists, the node cannot advertise a hidden service, and the Tor health check says so rather than failing silently. Because monerod refuses to accept anonymous inbound without a transaction proxy on the same zone, turning inbound on turns outbound on with it.
 
@@ -258,9 +258,9 @@ Two daemon checks and three standalone ones.
 
 ## Backups and Restore
 
-`main`, `monerod` and `wallet` are copied, with the heavy and rebuildable parts excluded — `sdk.Backups.ofVolumes(...).setOptions({ exclude })`. `public` is not: `main` rewrites it on every start.
+`main`, `monerod` and `wallet` are copied. `public` is not backed up: the service regenerates its login files on every start.
 
-**The blockchain database is excluded**, along with the logs and the peer-state files. It is public data that re-downloads, and including it would make every backup as large as the chain. **A restored node therefore syncs from scratch**, which is the intended trade.
+**The blockchain database is excluded**, along with the daemon's logs and peer-state files. The chain re-downloads, and including it would make every backup as large as the chain. **A restored node therefore syncs from scratch.** The wallet volume excludes only its own `/logs/` directory, not wallet files whose names match daemon files.
 
 Everything that cannot be recovered from the network is kept: the **wallet volume**, both configuration files, the ban list, and the store — which is where the anonymity intents live, so a restored node comes back routing its traffic the way the original did.
 
